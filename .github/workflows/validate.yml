@@ -1,0 +1,27 @@
+name: Validate plugin
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Validate plugin
+        run: |
+          set -euo pipefail
+          node --check shot-import.reaplugin/plugin.js
+          node --test test/*.test.js
+          jq -e '.id == "shot-import.reaplugin" and .apiVersion == 1' shot-import.reaplugin/manifest.json >/dev/null
+          jq -e '.permissions == ["log", "api"]' shot-import.reaplugin/manifest.json >/dev/null
+          jq -e '[.api[].id] | contains(["ui", "import"])' shot-import.reaplugin/manifest.json >/dev/null
+          manifest_version="$(jq -r '.version' shot-import.reaplugin/manifest.json)"
+          grep -q "const VERSION = \"$manifest_version\";" shot-import.reaplugin/plugin.js
