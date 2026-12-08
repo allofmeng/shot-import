@@ -1,23 +1,94 @@
-# shot-import
+# Shared Shot Import for Decaid
 
-A Decaid plugin that imports the profile from a shared decentespresso.com shot link,
-such as `https://decentespresso.com/shot/11610/1796724372`, into the profile library.
-It can also load the profile onto the machine.
+`shot-import.reaplugin` adds a profile from a shared decentespresso.com shot link to
+your Decaid profile library. For example, a friend sends you
+`https://decentespresso.com/shot/11610/1796724372`; you paste it in, and their profile
+appears in your library, ready to use.
 
-Permissions: `log` and `api` only. It needs no Decent account and never sees one.
+- Works with any shot that its owner has shared from decentespresso.com.
+- Needs no Decent account and never sees one. Permissions: `log` and `api` only.
+- Imports the profile only. The shot's measurements, beans and notes are not copied.
 
-## For users
+## Contents
 
-1. Install `shot-import.reaplugin` in Decaid.
-2. Open `http://<decaid-host>:8080/api/v1/plugins/shot-import.reaplugin/ui`.
-3. Paste the shot link, tick "Load it onto the machine now" if you want, and choose
-   **Import profile**.
+- [Install](#install)
+- [Import a shot](#import-a-shot)
+- [When an import fails](#when-an-import-fails)
+- [For skin developers](#for-skin-developers)
+- [How it works](#how-it-works)
+- [Development and releases](#development-and-releases)
 
-## For skins
+## Install
 
-A skin imports a shared shot with one request. The skin never contacts
-decentespresso.com itself; the plugin fetches the page, so there is no CORS problem
-on that side, and Decaid's API already answers cross-origin requests from skins.
+### From the Decaid app
+
+1. Open **Settings → Plugins**.
+2. Tap the cogwheel, choose **Install plugin**, then **GitHub Release**.
+3. Enter the repository `allofmeng/shot-import`.
+4. Approve the plugin's permissions when asked.
+5. Make sure the plugin is loaded. If it is not running, open its three-dot menu and
+   choose **Load**.
+
+A release install is tracked: **Check for updates** on the Plugins page picks up new
+versions.
+
+### From the REST API
+
+```bash
+curl -X POST http://<decaid-host>:8080/api/v1/plugins/install/github-release \
+  -H 'Content-Type: application/json' \
+  -d '{"repo": "allofmeng/shot-import"}'
+
+curl -X POST http://<decaid-host>:8080/api/v1/plugins/shot-import.reaplugin/enable
+```
+
+`enable` loads the plugin and keeps it loading on every start. When extension
+management protection is on, both calls need an `extensions:manage` bearer token; see
+Decaid's `doc/Plugins.md`, section "Authorization".
+
+## Import a shot
+
+1. Open `http://<decaid-host>:8080/api/v1/plugins/shot-import.reaplugin/ui` in a
+   browser on the tablet or on any device on the same network.
+2. Paste the shot link.
+3. Tick **Load it onto the machine now** if you want to brew with it straight away.
+   Leave it unticked to only add it to your library.
+4. Choose **Import profile**.
+
+Importing the same profile again is harmless: you get the existing copy, not a
+duplicate.
+
+## When an import fails
+
+| Message | What to do |
+|---------|-----------|
+| Expected a link like `https://decentespresso.com/shot/...` | Copy the full link from the shared page. Only decentespresso.com shot links work. |
+| That shot is not shared, or no longer exists | Ask the owner to share the shot again. Unshared or trashed shots cannot be read. |
+| No profile found on that shot page | The page did not carry a usable profile. Report the link as an issue. |
+| Could not reach decentespresso.com | Check the tablet's internet connection and try again. |
+| decentespresso.com returned an error | The website had a problem. Try again later. |
+| Saved, but loading failed | The profile is in your library. Select it from your skin's profile list. |
+
+An imported profile you hid or deleted earlier stays hidden when you import it again.
+Show it again from your skin's profile management, or with
+`PUT /api/v1/profiles/{id}/visibility`.
+
+## For skin developers
+
+A skin imports a shared shot with one request. The plugin fetches the page from
+decentespresso.com, so the skin never makes a cross-site request to it, and Decaid's
+API already answers cross-origin requests from skins.
+
+### Check the plugin is available
+
+```js
+async function shotImportAvailable(apiBase) {
+  const plugins = await (await fetch(`${apiBase}/api/v1/plugins`)).json();
+  return plugins.some((p) => p.id === "shot-import.reaplugin" && p.loaded);
+}
+```
+
+Hide the import feature, or link to this repository, when it returns `false`.
 
 ### Request
 
@@ -38,33 +109,35 @@ Content-Type: application/json
 ```json
 {
   "title": "HyperEx 2.1",
-  "id": "<profile id from POST /api/v1/profiles>",
+  "id": "profile:802cfd3fc3e5c5bcce57",
   "loaded": false,
   "source": "https://decentespresso.com/shot/11610/1796724372"
 }
 ```
 
-`id` is the profile record id. Decaid profile ids are content-based, so importing the
-same profile twice returns the existing record with the same id. If the user had hidden
-or deleted that profile earlier, the import returns the existing record unchanged and
-does not unhide it; use `PUT /api/v1/profiles/{id}/visibility` to show it again.
+`id` is the Decaid profile record id; read the full record with
+`GET /api/v1/profiles/{id}`. Profile ids are content-based, so importing the same
+profile twice returns the existing record with the same id. A record the user hid or
+deleted earlier is returned unchanged and stays hidden; check its `visibility` and
+call `PUT /api/v1/profiles/{id}/visibility` if your skin should show it.
 
 ### Errors
 
-Every error body is `{"error": "<human-readable message>", "code": "<code>"}`. Branch
-on `code`; `error` is English text for logs and may change.
+Every error body is `{"error": "<message>", "code": "<code>"}`. Branch on `code`.
+`error` is English text for logs and may change between versions; `code` will not
+change within a major version.
 
-| Status | `code`                 | Meaning | Saved? |
-|--------|------------------------|---------|--------|
+| Status | `code`                 | Meaning | Profile saved? |
+|--------|------------------------|---------|----------------|
 | 400    | `invalid_url`          | Not a decentespresso.com shot link, or no `url` given. | No |
 | 404    | `shot_not_found`       | The shot is not shared, was unshared, or does not exist. | No |
 | 422    | `no_profile`           | The page loaded but held no usable profile. | No |
-| 502    | `upstream_unreachable` | decentespresso.com could not be reached (offline, DNS). | No |
+| 502    | `upstream_unreachable` | decentespresso.com could not be reached. | No |
 | 502    | `upstream_error`       | decentespresso.com answered with another error status. | No |
 | 502    | `save_failed`          | Decaid refused the profile (`POST /api/v1/profiles`). | No |
-| 502    | `load_failed`          | The profile was saved but could not be loaded. The body also carries `title` and `id`. | Yes |
+| 502    | `load_failed`          | Saved, but could not be loaded. The body also carries `title` and `id`. | Yes |
 | 405    | `method_not_allowed`   | `import` only accepts `POST`. | No |
-| 404    | (Decaid's own body)    | The plugin is not installed or is disabled. | No |
+| 404    | (no `code`)            | The plugin is not installed or not loaded. | No |
 
 ### Example
 
@@ -77,11 +150,18 @@ async function importSharedShot(apiBase, url, load = false) {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw Object.assign(new Error(result.error || `HTTP ${response.status}`), {
-      code: result.code || (response.status === 404 ? "plugin_missing" : "unknown"),
-    });
+    const code = result.code || (response.status === 404 ? "plugin_unavailable" : "unknown");
+    throw Object.assign(new Error(result.error || `HTTP ${response.status}`), { code, result });
   }
   return result;
+}
+
+try {
+  const { title, id } = await importSharedShot("http://tablet.local:8080", link);
+  showToast(`Imported ${title}`);
+} catch (error) {
+  if (error.code === "load_failed") showToast("Saved to your library, but not loaded");
+  else showToast(messageFor(error.code));
 }
 ```
 
@@ -91,20 +171,56 @@ curl -s -X POST http://localhost:8080/api/v1/plugins/shot-import.reaplugin/impor
   -d '{"url":"https://decentespresso.com/shot/11610/1796724372","load":false}'
 ```
 
-A skin that wants the plugin's own page instead can open
-`/api/v1/plugins/shot-import.reaplugin/ui?url=<encoded shot link>`; the link is
-pre-filled and the user confirms.
+### Use the plugin's own page instead
 
-## How it reads the page
+A skin can send the user to the plugin's page with the link already filled in:
 
-The share page embeds the shot record as `<script>var SHOT = {...};</script>`. The
-plugin reads `SHOT.workflow.profile`, checks it has a `title` and at least one step,
-and sends it to Decaid, which validates it again on save. The page format is not a
-published contract, so a site change can break import; the tests pin the expected
-shape. A profile-only JSON endpoint on decentespresso.com would remove the scraping.
+```js
+location.href = `${apiBase}/api/v1/plugins/shot-import.reaplugin/ui?url=${encodeURIComponent(link)}`;
+```
 
-## Test
+The user confirms the import there.
+
+## How it works
+
+1. The plugin checks the link is a decentespresso.com shot link and rebuilds it, so
+   it never fetches any other address.
+2. It downloads the shared shot page. The page embeds the shot as
+   `<script>var SHOT = {...};</script>`.
+3. It reads `SHOT.workflow.profile` and checks the profile has a title and at least
+   one step.
+4. It saves the profile with `POST /api/v1/profiles`, where Decaid validates it again,
+   and, when asked, loads it with `PUT /api/v1/workflow`.
+
+The page layout is not a published format, so a change on decentespresso.com can break
+import. The tests pin the expected layout, and a `no_profile` error is the symptom.
+Please open an issue if you see one on a link that opens fine in a browser.
+
+## Development and releases
+
+Requires Node.js 22 for the tests. There are no dependencies to install.
 
 ```bash
 node --test test/*.test.js
 ```
+
+The `Validate and release plugin` workflow runs the tests and manifest checks on every
+pull request and push to `main`.
+
+To release version `X.Y.Z`:
+
+1. Set `"version": "X.Y.Z"` in `shot-import.reaplugin/manifest.json`.
+2. Set `const VERSION = "X.Y.Z";` in `shot-import.reaplugin/plugin.js`.
+3. Add a `## [X.Y.Z] - YYYY-MM-DD` entry at the top of `CHANGELOG.md`.
+4. Commit, then tag and push:
+
+   ```bash
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin main vX.Y.Z
+   ```
+
+The workflow refuses a tag that does not match the manifest version. On a matching
+tag it creates the GitHub release and attaches one asset,
+`shot-import.reaplugin-vX.Y.Z.zip`, which is what Decaid's **GitHub Release** install
+downloads. Decaid rejects a lower version as an update, so never reuse or lower a
+version number.
