@@ -130,6 +130,13 @@ test("import only accepts POST, and the ui endpoint serves the page", () => {
     endpoint: "ui", method: "GET", query: {}, headers: { Origin: "http://localhost:8044" },
   });
   assert.equal(framed.headers["Content-Security-Policy"], "frame-ancestors 'self' http://localhost:8044");
+  const csp = (headers) => plugin.handleHttpRequest({ endpoint: "ui", method: "GET", query: {}, headers })
+    .headers["Content-Security-Policy"];
+  assert.equal(csp({ Host: "192.168.1.111:8080", Referer: "http://192.168.1.111:8044/index.html" }),
+    "frame-ancestors 'self' http://192.168.1.111:8044");
+  // A foreign page framing the ui must not get itself allowed.
+  assert.equal(csp({ Host: "192.168.1.111:8080", Referer: "https://evil.example/x" }), "frame-ancestors 'self'");
+  assert.equal(csp({ Origin: "http://localhost.evil.example" }), "frame-ancestors 'self'");
   assert.match(page.body, /fetch\("import"/);
   assert.match(page.body, /streamline:ready/);
   assert.match(page.body, /streamline:size/);

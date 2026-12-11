@@ -4,7 +4,7 @@ All notable changes to this plugin are listed here. Versions follow
 [Semantic Versioning](https://semver.org/). Each release tag is `vX.Y.Z` and matches
 `version` in `shot-import.reaplugin/manifest.json`.
 
-## [0.2.0] - 2026-12-11
+## [0.1.1] - 2026-12-11
 
 ### Added
 
@@ -20,6 +20,12 @@ All notable changes to this plugin are listed here. Versions follow
 
 - The plugin name is now **Shot import**, and the import page works both standalone
   and as an overlay.
+
+### Fixed
+
+- The import page only allows framing by Decaid's own host or loopback. Before, it
+  echoed any `Origin`/`Referer` into `frame-ancestors`, so any website could frame
+  the form.
 
 ## [0.1.0] - 2026-12-08
 

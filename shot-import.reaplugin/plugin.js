@@ -1,7 +1,7 @@
 function createPlugin(host) {
   "use strict";
 
-  const VERSION = "0.2.0";
+  const VERSION = "0.1.1";
   const LOCAL_API_URL = "http://localhost:8080/api/v1";
   const SHARE_URL = /^https:\/\/(?:www\.)?decentespresso\.com\/shot\/(\d+)\/(\d+)\/?(?:[?#].*)?$/;
   // ponytail: scrapes the inline `var SHOT = {...};` the share page embeds; switch to a JSON endpoint once decentespresso.com offers one.
@@ -68,6 +68,10 @@ function createPlugin(host) {
   // A plugin page sits on Decaid's origin. When the skin is served from another
   // origin (a dev skin, or a separate skin server), frame-ancestors names that
   // origin so the overlay is allowed through Decaid's default SAMEORIGIN header.
+  // Only origins on Decaid's own host or loopback are named: Origin and Referer
+  // come from whoever frames the page, so echoing any value would let every site
+  // frame (and clickjack) the import form.
+  // ponytail: a skin server on another LAN machine is refused; add an allowlist setting if one appears.
   function frameAncestors(request) {
     const headers = request.headers || {};
     const pick = (name) => {
@@ -76,9 +80,13 @@ function createPlugin(host) {
       }
       return "";
     };
+    const hostOf = (value) => String(value || "").replace(/:\d+$/, "").toLowerCase();
     const source = String(pick("origin") || pick("referer") || "");
-    const match = source.match(/^(https?:\/\/[A-Za-z0-9.\-\[\]:]+)(?:\/|$)/);
-    return match ? `frame-ancestors 'self' ${match[1]}` : "frame-ancestors 'self'";
+    const match = source.match(/^(https?:\/\/([A-Za-z0-9.\-]+|\[[0-9A-Fa-f:.]+\])(?::\d+)?)(?:\/|$)/);
+    if (!match) return "frame-ancestors 'self'";
+    const host = match[2].toLowerCase();
+    const trusted = ["localhost", "127.0.0.1", "[::1]"].includes(host) || host === hostOf(pick("host"));
+    return trusted ? `frame-ancestors 'self' ${match[1]}` : "frame-ancestors 'self'";
   }
 
   async function sendJson(method, path, body) {
