@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
@@ -101,11 +102,100 @@ test("says the profile was saved when only loading it fails", async () => {
   assert.equal(response.body.id, "profile:abc");
 });
 
+test("declares the shot-history menu item that opens the import overlay", () => {
+  const { plugin } = loadPlugin();
+  const response = plugin.handleHttpRequest({ endpoint: "skin", method: "GET", query: {} });
+
+  assert.equal(response.status, 200);
+  const body = JSON.parse(response.body);
+  assert.equal(body.version, 1);
+  assert.deepEqual(body.surfaces, [{
+    id: "import-decent",
+    kind: "menu-item",
+    menu: "shot-history",
+    label: "Import profile from Decent",
+    action: { type: "open", view: "import", presentation: "overlay", fit: true, closeButton: false },
+  }]);
+  assert.equal(plugin.handleHttpRequest({ endpoint: "skin", method: "POST", query: {} }).status, 405);
+});
+
 test("import only accepts POST, and the ui endpoint serves the page", () => {
   const { plugin } = loadPlugin();
   const get = plugin.handleHttpRequest({ endpoint: "import", method: "GET", query: {} });
   assert.equal(get.status, 405);
   const page = plugin.handleHttpRequest({ endpoint: "ui", method: "GET", query: {} });
   assert.equal(page.status, 200);
+  assert.equal(page.headers["Content-Security-Policy"], "frame-ancestors 'self'");
+  const framed = plugin.handleHttpRequest({
+    endpoint: "ui", method: "GET", query: {}, headers: { Origin: "http://localhost:8044" },
+  });
+  assert.equal(framed.headers["Content-Security-Policy"], "frame-ancestors 'self' http://localhost:8044");
   assert.match(page.body, /fetch\("import"/);
+  assert.match(page.body, /streamline:ready/);
+  assert.match(page.body, /streamline:size/);
+  assert.match(page.body, /streamline:close/);
+});
+
+// Run the ui page's own script with just enough DOM to reach its helpers. The page
+// is a template string in the plugin, so the only way to test the QR code and the
+// phone address is the code the browser actually receives.
+function runPage(locationOverrides = {}) {
+  const { plugin } = loadPlugin();
+  const page = plugin.handleHttpRequest({ endpoint: "ui", method: "GET", query: {} });
+  const scripts = [...page.body.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const source = scripts[scripts.length - 1][1];
+  const nodes = new Map();
+  const node = (id) => {
+    if (!nodes.has(id)) {
+      nodes.set(id, {
+        id, value: "", checked: false, textContent: "", className: "", innerHTML: "",
+        hidden: true, disabled: false, type: "submit", onclick: null,
+        addEventListener() {}, querySelectorAll() { return []; },
+        getBoundingClientRect() { return { width: 420, height: 330 }; },
+      });
+    }
+    return nodes.get(id);
+  };
+  const context = vm.createContext({
+    document: { getElementById: node },
+    location: {
+      search: "?embed=1", hostname: "localhost", port: "8080", protocol: "http:",
+      pathname: "/api/v1/plugins/shot-import.reaplugin/ui", ...locationOverrides,
+    },
+    URLSearchParams, TextEncoder,
+  });
+  // post() needs window.parent === window to stay quiet while embedded.
+  context.window = context;
+  context.parent = context;
+  context.addEventListener = () => {};
+  vm.runInContext(`${source}\n;globalThis.qrMatrix = qrMatrix; globalThis.qrSvg = qrSvg; globalThis.phoneUrl = phoneUrl;`, context);
+  return { context, nodes };
+}
+
+test("the page draws a QR code for the phone's copy of the url", () => {
+  const { context } = runPage();
+  const matrix = context.qrMatrix("hello");
+  assert.equal(matrix.length, 21);
+  const rows = matrix.map((row) => row.map((dark) => dark ? "1" : "0").join("")).join("\n");
+  // Pinned against Streamline's vendored qrcodegen (ECC M, automatic mask).
+  assert.equal(crypto.createHash("sha256").update(rows).digest("hex"),
+    "52a7aa67e7296ede539d6be86579c7180e3b6d417445712ae8bd314c1818458a");
+  const svg = context.qrSvg([[true, false], [false, true]]);
+  assert.match(svg, /^<svg [^>]*viewBox="0 0 10 10"/);
+  assert.match(svg, /fill="#000"/);
+});
+
+test("the phone url prefers the machine's Wi-Fi address over loopback", () => {
+  const { context } = runPage();
+  const path = "/api/v1/plugins/shot-import.reaplugin/ui";
+  assert.equal(context.phoneUrl("192.168.1.111"), `http://192.168.1.111:8080${path}`);
+  assert.equal(context.phoneUrl(" 192.168.1.111 "), `http://192.168.1.111:8080${path}`);
+  assert.equal(context.phoneUrl("fe80::1"), `http://[fe80::1]:8080${path}`);
+  assert.equal(context.phoneUrl("127.0.0.1"), "");
+  assert.equal(context.phoneUrl("localhost"), "");
+  assert.equal(context.phoneUrl(""), "");
+
+  // A page already opened by its network name uses that name, and its protocol.
+  const remote = runPage({ hostname: "decaid.local", port: "", protocol: "https:" }).context;
+  assert.equal(remote.phoneUrl("::1"), `https://decaid.local${path}`);
 });

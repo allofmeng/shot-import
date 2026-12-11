@@ -6,6 +6,9 @@ your Decaid profile library. For example, a friend sends you
 appears in your library, ready to use.
 
 - Works with any shot that its owner has shared from decentespresso.com.
+- Adds **Import profile from Decent** to Streamline's shot-history long-press menu,
+  and also serves a standalone page at the plugin's `ui` URL, with a QR code for
+  opening that page on your phone.
 - Needs no Decent account and never sees one. Permissions: `log` and `api` only.
 - Imports the profile only. The shot's measurements, beans and notes are not copied.
 
@@ -48,12 +51,29 @@ Decaid's `doc/Plugins.md`, section "Authorization".
 
 ## Import a shot
 
+### From the dashboard
+
+1. Long-press the shot history panel.
+2. Choose **Import profile from Decent**.
+3. Paste the shot link in the dialog and choose **Import profile**.
+
+The dialog stays over the dashboard and closes when you tap outside it or when you
+are done. Tick **Load it onto the machine now** in the dialog if you want to brew
+with it straight away.
+
+### From the plugin page
+
 1. Open `http://<decaid-host>:8080/api/v1/plugins/shot-import.reaplugin/ui` in a
    browser on the tablet or on any device on the same network.
 2. Paste the shot link.
 3. Tick **Load it onto the machine now** if you want to brew with it straight away.
    Leave it unticked to only add it to your library.
 4. Choose **Import profile**.
+
+The page also shows a QR code for its own address on your Wi-Fi network. Scan it with
+a phone camera to open the same page on the phone, so you can paste a link sent to
+you there. The QR is left out when the page has no reachable network address, such as
+when Decaid reports only `localhost`.
 
 Importing the same profile again is harmless: you get the existing copy, not a
 duplicate.
@@ -89,6 +109,11 @@ async function shotImportAvailable(apiBase) {
 ```
 
 Hide the import feature, or link to this repository, when it returns `false`.
+
+Streamline users do not need a skin change: the plugin answers a `skin` endpoint with
+a `menu-item` surface for the `shot-history` long-press menu. The item opens the
+plugin's `ui` page as an overlay (`?embed=1`) so the form appears over the dashboard,
+with no close button: a tap outside the dialog or Escape closes it.
 
 ### Request
 

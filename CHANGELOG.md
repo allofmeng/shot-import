@@ -4,6 +4,23 @@ All notable changes to this plugin are listed here. Versions follow
 [Semantic Versioning](https://semver.org/). Each release tag is `vX.Y.Z` and matches
 `version` in `shot-import.reaplugin/manifest.json`.
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- A long-press entry on the shot history panel in Streamline: **Import profile from
+  Decent**. It opens the import form in a dialog over the dashboard, so a link can
+  be pasted without leaving the page. Tapping outside the dialog or pressing Escape
+  closes it, so the dialog has no close button.
+- A QR code on the plugin page for opening it on a phone on the same Wi-Fi network,
+  using Decaid's reported LAN address instead of `localhost`.
+- `skin` endpoint declaring that `menu-item` surface.
+
+### Changed
+
+- The plugin name is now **Shot import**, and the import page works both standalone
+  and as an overlay.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
