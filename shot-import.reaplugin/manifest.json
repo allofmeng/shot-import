@@ -3,7 +3,7 @@
   "author": "Decent Espresso",
   "name": "Shot import",
   "description": "Imports the profile from a shared decentespresso.com shot link (https://decentespresso.com/shot/<machine>/<shot>) into your profile library, and can load it onto the machine. Long-press the shot history panel and choose Import shared profiles from Decent, or open http://localhost:8080/api/v1/plugins/shot-import.reaplugin/ui and paste the link. Skins can POST {\"url\": \"<shot link>\", \"load\": false} to /api/v1/plugins/shot-import.reaplugin/import.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 1,
   "permissions": ["log", "api"],
   "settings": {},

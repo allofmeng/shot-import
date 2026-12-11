@@ -1,7 +1,7 @@
 function createPlugin(host) {
   "use strict";
 
-  const VERSION = "0.1.1";
+  const VERSION = "0.1.2";
   const LOCAL_API_URL = "http://localhost:8080/api/v1";
   const SHARE_URL = /^https:\/\/(?:www\.)?decentespresso\.com\/shot\/(\d+)\/(\d+)\/?(?:[?#].*)?$/;
   // ponytail: scrapes the inline `var SHOT = {...};` the share page embeds; switch to a JSON endpoint once decentespresso.com offers one.
