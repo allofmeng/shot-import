@@ -46,7 +46,7 @@ function createPlugin(host) {
           id: "import-decent",
           kind: "menu-item",
           menu: "shot-history",
-          label: "Import shared profiles from Decent",
+          label: "Import Decent Profiles",
           action: { type: "open", view: "import", presentation: "overlay", fit: true, closeButton: false },
         },
       ],

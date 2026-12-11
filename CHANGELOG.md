@@ -4,6 +4,12 @@ All notable changes to this plugin are listed here. Versions follow
 [Semantic Versioning](https://semver.org/). Each release tag is `vX.Y.Z` and matches
 `version` in `shot-import.reaplugin/manifest.json`.
 
+## [Unreleased]
+
+### Changed
+
+- The shot-history menu entry is now **Import Decent Profiles**.
+
 ## [0.1.2] - 2026-12-11
 
 ### Changed

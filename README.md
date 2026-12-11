@@ -6,7 +6,7 @@ your Decaid profile library. For example, a friend sends you
 appears in your library, ready to use.
 
 - Works with any shot that its owner has shared from decentespresso.com.
-- Adds **Import shared profiles from Decent** to Streamline's shot-history long-press menu,
+- Adds **Import Decent Profiles** to Streamline's shot-history long-press menu,
   and also serves a standalone page at the plugin's `ui` URL, with a QR code for
   opening that page on your phone.
 - Needs no Decent account and never sees one. Permissions: `log` and `api` only.
@@ -54,7 +54,7 @@ Decaid's `doc/Plugins.md`, section "Authorization".
 ### From the dashboard
 
 1. Long-press the shot history panel.
-2. Choose **Import shared profiles from Decent**.
+2. Choose **Import Decent Profiles**.
 3. Paste the shot link in the dialog and choose **Import profile**.
 
 The dialog stays over the dashboard and closes when you tap outside it or when you

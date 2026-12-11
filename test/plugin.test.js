@@ -113,7 +113,7 @@ test("declares the shot-history menu item that opens the import overlay", () => 
     id: "import-decent",
     kind: "menu-item",
     menu: "shot-history",
-    label: "Import shared profiles from Decent",
+    label: "Import Decent Profiles",
     action: { type: "open", view: "import", presentation: "overlay", fit: true, closeButton: false },
   }]);
   assert.equal(plugin.handleHttpRequest({ endpoint: "skin", method: "POST", query: {} }).status, 405);
