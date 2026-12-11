@@ -8,7 +8,7 @@ All notable changes to this plugin are listed here. Versions follow
 
 ### Changed
 
-- The shot-history menu entry is now **Import profiles from Decent**.
+- The shot-history menu entry is now **Import shared profiles from Decent**.
 - The overlay also shows the QR code for opening the page on a phone.
 
 ## [0.1.1] - 2026-12-11
