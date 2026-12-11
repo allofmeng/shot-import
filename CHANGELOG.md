@@ -4,7 +4,7 @@ All notable changes to this plugin are listed here. Versions follow
 [Semantic Versioning](https://semver.org/). Each release tag is `vX.Y.Z` and matches
 `version` in `shot-import.reaplugin/manifest.json`.
 
-## [Unreleased]
+## [0.1.3] - 2026-12-11
 
 ### Changed
 
