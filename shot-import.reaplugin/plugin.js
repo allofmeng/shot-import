@@ -46,7 +46,7 @@ function createPlugin(host) {
           id: "import-decent",
           kind: "menu-item",
           menu: "shot-history",
-          label: "Import profile from Decent",
+          label: "Import profiles from Decent",
           action: { type: "open", view: "import", presentation: "overlay", fit: true, closeButton: false },
         },
       ],
@@ -616,11 +616,10 @@ function createPlugin(host) {
     reportSize();
     window.addEventListener("load", reportSize);
     if (window.ResizeObserver) new ResizeObserver(reportSize).observe(card);
-  } else {
-    // The overlay is already on the tablet; the QR is for opening the full page
-    // on a phone, so only the standalone page offers it.
-    showPhoneQr();
   }
+  // Both the overlay and the standalone page offer the QR, so the link can be
+  // pasted on a phone instead of typed on the tablet.
+  showPhoneQr();
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
