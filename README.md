@@ -12,6 +12,10 @@ appears in your library, ready to use.
 - Needs no Decent account and never sees one. Permissions: `log` and `api` only.
 - Imports the profile only. The shot's measurements, beans and notes are not copied.
 
+| Paste a link | Imported |
+|---|---|
+| ![Import page with a field for the shot link and a QR code for opening the page on a phone](docs/import-page.png) | ![Import page in dark mode after importing the HyperEx 2.1 profile](docs/imported.png) |
+
 ## Contents
 
 - [Install](#install)
