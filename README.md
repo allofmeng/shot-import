@@ -20,6 +20,7 @@ appears in your library, ready to use.
 - [For skin developers](#for-skin-developers)
 - [How it works](#how-it-works)
 - [Development and releases](#development-and-releases)
+- [License](#license)
 
 ## Install
 
@@ -249,3 +250,9 @@ tag it creates the GitHub release and attaches one asset,
 `shot-import.reaplugin-vX.Y.Z.zip`, which is what Decaid's **GitHub Release** install
 downloads. Decaid rejects a lower version as an update, so never reuse or lower a
 version number.
+
+## License
+
+GNU General Public License v3.0; see [LICENSE](LICENSE). The QR code encoder in
+`plugin.js` is derived from Project Nayuki's QR Code generator, used under the MIT
+license; its notice is kept in the source.
