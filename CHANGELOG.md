@@ -4,6 +4,13 @@ All notable changes to this plugin are listed here. Versions follow
 [Semantic Versioning](https://semver.org/). Each release tag is `vX.Y.Z` and matches
 `version` in `shot-import.reaplugin/manifest.json`.
 
+## [0.1.4] - 2026-12-29
+
+### Added
+
+- The plugin is now licensed under GPL-3.0.
+- The MIT notice for the QR code encoder, derived from Project Nayuki's generator.
+
 ## [0.1.3] - 2026-12-11
 
 ### Changed
